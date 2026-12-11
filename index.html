@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Музыка по месяцам</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500&family=Onest:wght@400;500;600&display=swap" />
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --panel: #ffffff;
+      --fg: #17201b;
+      --muted: #5d6a62;
+      --line: #dfe4df;
+      --track: #e9ede9;
+      --bar-muted: #c9d2cb;
+      --accent: #17935f;
+      --up: #17824f;
+      --down: #c2412d;
+      --tip: #ffffff;
+      --sans: "Onest", "Segoe UI", system-ui, sans-serif;
+      --serif: "Lora", Georgia, "Times New Roman", serif;
+      color-scheme: light;
+      box-sizing: border-box;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f1311;
+        --panel: #171c19;
+        --fg: #e8eee9;
+        --muted: #98a59c;
+        --line: #2a322d;
+        --track: #232a26;
+        --bar-muted: #3a4540;
+        --accent: #3fcf8e;
+        --up: #5bd69a;
+        --down: #f0826d;
+        --tip: #1f2622;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f1311;
+      --panel: #171c19;
+      --fg: #e8eee9;
+      --muted: #98a59c;
+      --line: #2a322d;
+      --track: #232a26;
+      --bar-muted: #3a4540;
+      --accent: #3fcf8e;
+      --up: #5bd69a;
+      --down: #f0826d;
+      --tip: #1f2622;
+      color-scheme: dark;
+    }
+    *, *::before, *::after { box-sizing: inherit; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .sp {
+      max-width: 72rem;
+      margin-inline: auto;
+      padding-block: 28px 40px;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      display: grid;
+      gap: 20px;
+    }
+
+    /* Compact Data Loader & Export Bar (omitted in exported standalone HTML) */
+    .loader-bar {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .loader-bar.dragover {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+    }
+    .loader-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 16rem;
+    }
+    .loader-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .loader-dot.error { background: var(--down); }
+    .loader-text {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+    }
+    .loader-text strong { color: var(--fg); font-weight: 600; }
+    .loader-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .empty-state {
+      background: var(--panel);
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      padding: 36px 24px;
+      display: grid;
+      justify-items: center;
+      text-align: center;
+      gap: 12px;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+    .empty-state.dragover {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+    }
+    .empty-state h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 22px;
+      margin: 0;
+    }
+    .empty-state p {
+      margin: 0;
+      max-width: 46ch;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .empty-status {
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 1.3em;
+    }
+    .empty-status.error { color: var(--down); }
+    .report-wrap {
+      display: grid;
+      gap: 20px;
+    }
+    .btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--fg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 120ms ease, opacity 120ms ease, background-color 120ms ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--muted); }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    :root[data-theme="dark"] .btn-accent { color: #0b140f; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .btn-accent { color: #0b140f; }
+    }
+    .btn-accent:hover:not(:disabled) { opacity: 0.9; border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Full-window drag overlay */
+    .drag-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      pointer-events: none;
+    }
+    .drag-overlay-box {
+      background: var(--panel);
+      border: 2px dashed var(--accent);
+      border-radius: 16px;
+      padding: 32px 40px;
+      text-align: center;
+      max-width: 28rem;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.14);
+    }
+    .drag-overlay-box h3 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 24px;
+      margin: 0 0 6px;
+    }
+    .drag-overlay-box p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Reference Editorial Layout */
+    .head { display: grid; gap: 6px; }
+    .eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 5vw, 40px); line-height: 1.1; margin: 0; text-wrap: balance; }
+    .lead { color: var(--muted); margin: 0; max-width: 65ch; }
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--fg);
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip:hover { border-color: var(--muted); }
+    .chip:focus-visible, .col:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+    .source-chips .chip[aria-pressed="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    :root[data-theme="dark"] .source-chips .chip[aria-pressed="true"] { color: #0b140f; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .source-chips .chip[aria-pressed="true"] { color: #0b140f; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+      display: grid;
+      gap: 10px;
+      align-content: start;
+      min-width: 0;
+      position: relative;
+    }
+    .card h2 { font-size: 16px; font-weight: 600; margin: 0; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .artist-chip {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+      background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+      color: var(--fg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+    .artist-chip-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .chip-x {
+      font-size: 19px;
+      line-height: 0.85;
+      font-weight: 500;
+      flex-shrink: 0;
+      margin-top: -1px;
+    }
+    .artist-chip:hover {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 20%, var(--panel));
+    }
+    .artist-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .note { color: var(--muted); font-size: 13px; margin: 0; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 12px; }
+    .kpi { gap: 4px; }
+    .kpi-label { color: var(--muted); font-size: 13px; }
+    .kpi-value { font-family: var(--serif); font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums lining-nums; }
+    .kpi-delta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+
+    /* Full-width Monthly Bar Chart */
+    .chart-stage { position: relative; min-width: 0; }
+    .trend-wrap {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line) transparent;
+    }
+    .trend-wrap::-webkit-scrollbar { height: 5px; }
+    .trend-wrap::-webkit-scrollbar-track { background: transparent; }
+    .trend-wrap::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+
+    .trend {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 14rem;
+      padding-top: 18px;
+    }
+    .col {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      height: 100%;
+      cursor: pointer;
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      border-radius: 4px;
+    }
+    .trend-months .col { min-width: 2.35rem; }
+    .col-val { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .col-bar { width: min(100%, 2.75rem); border-radius: 4px 4px 2px 2px; background: var(--bar-muted); }
+    .col[aria-pressed="true"] .col-bar,
+    .col.in-year .col-bar { background: var(--accent); }
+    .col[aria-pressed="true"] .col-val,
+    .col.in-year .col-val { color: var(--fg); font-weight: 600; }
+    .col-bar.partial { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--panel) 4px 6px); }
+    .col-lab { font-size: 12px; color: var(--muted); line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .tip {
+      position: absolute;
+      top: 0;
+      pointer-events: none;
+      background: var(--tip);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .15);
+      padding: 6px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      z-index: 5;
+    }
+    .tip span { display: block; color: var(--muted); }
+
+    /* Three Ranked Lists Row */
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 12px; }
+    .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .row { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; column-gap: 10px; row-gap: 4px; align-items: baseline; }
+    .row-item { min-width: 0; }
+    .row-btn {
+      width: calc(100% + 14px);
+      margin: -5px -7px;
+      padding: 5px 7px;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    .row-btn:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .row-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .row-btn[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--accent) 13%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+    }
+    .row-btn[aria-pressed="true"] .name { color: var(--accent); font-weight: 600; }
+    .rank { color: var(--muted); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+    .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .name small { color: var(--muted); font-size: 12px; margin-left: 6px; }
+    .list > li:first-child .name { font-weight: 600; }
+    .val { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bar { grid-column: 2 / 4; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transform-origin: left; }
+
+    .foot { color: var(--muted); font-size: 13px; margin: 0; max-width: 72ch; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .anim .bar i,
+      .list.anim-list .bar i { animation: grow .45s cubic-bezier(.2, .7, .2, 1); }
+      @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    }
+  </style>
+</head>
+<body>
+  <div id="drag-overlay" class="drag-overlay" hidden>
+    <div class="drag-overlay-box">
+      <h3>Отпустите JSON-файлы Spotify или YouTube Music</h3>
+      <p>Поддерживаются история Spotify (Audio/Video и стандартная) и Google Takeout (watch-history.json). Время пересчитывается в UTC+3.</p>
+    </div>
+  </div>
+
+  <main class="sp anim" id="spotify">
+    <input id="file-input" type="file" accept=".json,application/json" multiple hidden />
+
+    <!-- Compact Loader & Standalone Export Bar (shown after data is loaded; omitted in exported HTML) -->
+    <section id="loader-bar" class="loader-bar" aria-label="Загрузка данных прослушиваний" hidden>
+      <div class="loader-info">
+        <span id="loader-dot" class="loader-dot" aria-hidden="true"></span>
+        <span id="loader-text" class="loader-text"></span>
+      </div>
+      <div class="loader-actions">
+        <button id="btn-upload" class="btn" type="button">Загрузить другие</button>
+        <button id="btn-export" class="btn btn-accent" type="button" disabled>Скачать готовый HTML</button>
+      </div>
+    </section>
+
+    <header class="head">
+      <h1 id="page-title">Музыка по месяцам</h1>
+      <p class="lead" id="takeaway">Загрузите JSON-файлы истории Spotify и/или YouTube Music, чтобы построить отчёт по месяцам.</p>
+    </header>
+
+    <!-- Initial Empty State (no demo stats shown before upload) -->
+    <section id="empty-state" class="empty-state" aria-label="Загрузка истории прослушиваний">
+      <h2>Загрузите файлы выгрузки Spotify или YouTube Music</h2>
+      <p>Выберите один или несколько <code>.json</code> файлов — историю Spotify (Audio/Video или стандартную) и/или Google Takeout (<code>watch-history.json</code> для YouTube Music) — либо перетащите их прямо в это окно. Можно загрузить оба сервиса сразу. Все расчёты выполняются локально в браузере.</p>
+      <button id="btn-upload-empty" class="btn btn-accent" type="button">Загрузить JSON</button>
+      <p id="empty-status" class="empty-status" hidden></p>
+    </section>
+
+    <div id="report" class="report-wrap" hidden>
+      <div class="filters-row">
+        <div class="chips" id="filters" role="group" aria-label="Период"></div>
+        <div class="chips source-chips" id="source-filters" role="group" aria-label="Сервис" hidden></div>
+      </div>
+
+      <section class="kpis">
+        <div class="card kpi">
+          <span class="kpi-label">Минут прослушано</span>
+          <span class="kpi-value" id="k-min">0</span>
+          <span class="kpi-delta" id="d-min">за весь период</span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-label">Прослушиваний треков</span>
+          <span class="kpi-value" id="k-plays">0</span>
+          <span class="kpi-delta" id="d-plays">за весь период</span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-label">Разных исполнителей</span>
+          <span class="kpi-value" id="k-art">0</span>
+          <span class="kpi-delta" id="period"></span>
+        </div>
+        <div class="card kpi">
+          <span class="kpi-label">Дней с музыкой</span>
+          <span class="kpi-value" id="k-days">0</span>
+          <span class="kpi-delta">хотя бы один трек за день</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Минуты по месяцам</h2>
+        <p class="note">Нажмите на столбец, чтобы открыть месяц. Штриховка — неполный месяц.</p>
+        <div class="chart-stage" id="trend-stage">
+          <div class="trend-wrap" id="trend-wrap">
+            <div class="trend trend-months" id="trend"></div>
+          </div>
+          <div class="tip" id="trend-tip" hidden></div>
+        </div>
+      </section>
+
+      <div class="grid3">
+        <section class="card">
+          <h2>Топ-20 исполнителей</h2>
+          <p class="note" id="a-note"></p>
+          <ol class="list" id="artists"></ol>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Топ-20 треков</h2>
+            <button type="button" class="artist-chip" id="t-artist-chip" hidden></button>
+          </div>
+          <p class="note" id="t-note"></p>
+          <ol class="list" id="tracks"></ol>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Топ-20 альбомов</h2>
+            <button type="button" class="artist-chip" id="al-artist-chip" hidden></button>
+          </div>
+          <p class="note" id="al-note"></p>
+          <ol class="list" id="albums"></ol>
+        </section>
+      </div>
+
+      <p class="foot" id="foot-note"></p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // CONSTANTS & RUSSIAN LOCALIZATION (UTC+3 FIXED)
+      // =========================================================================
+      const ALL = 'Всё время';
+      const UTC3_MS = 3 * 3600 * 1000;
+      const nf = new Intl.NumberFormat('ru-RU');
+      const fmt = (n) => nf.format(Math.round(n));
+      const pct = (v) => (v >= 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%';
+
+      const MON_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      const MON_GEN_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      const MON_NOM_LOWER = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+      const MON_PREP = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
+
+      const isYearKey = (k) => /^\d{4}$/.test(k);
+      const isMonthKey = (k) => /^\d{4}-\d{2}$/.test(k);
+
+      function parseYM(ym) {
+        const [y, m] = ym.split('-').map(Number);
+        return { y, m };
+      }
+
+      function dayLabel(ymd) {
+        if (!ymd) return '';
+        const [y, m, d] = ymd.split('-').map(Number);
+        return d + ' ' + MON_GEN_SHORT[m - 1] + ' ' + y;
+      }
+
+      function periodChipLabel(key) {
+        if (key === ALL) return ALL;
+        if (isYearKey(key)) return key;
+        const { y, m } = parseYM(key);
+        const s = MON_SHORT[m - 1];
+        return s.charAt(0).toUpperCase() + s.slice(1) + ' ' + y;
+      }
+
+      function periodFullLabel(key) {
+        if (key === ALL) return ALL;
+        if (isYearKey(key)) return key + ' год';
+        const { y, m } = parseYM(key);
+        return MON_NOM_LOWER[m - 1].charAt(0).toUpperCase() + MON_NOM_LOWER[m - 1].slice(1) + ' ' + y;
+      }
+
+      function monthEyebrowLabel(ym) {
+        const { y, m } = parseYM(ym);
+        return MON_NOM_LOWER[m - 1] + ' ' + y;
+      }
+
+      function monthPrepLabel(ym) {
+        const { y, m } = parseYM(ym);
+        return MON_PREP[m - 1] + ' ' + y;
+      }
+
+      function isPartialPeriod(row) {
+        if (!row || !row.period || row.period === ALL || !row.start || !row.end) return false;
+        if (isMonthKey(row.period)) {
+          const { y, m } = parseYM(row.period);
+          const lastCalDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+          const sDay = Number(row.start.slice(8, 10));
+          const eDay = Number(row.end.slice(8, 10));
+          return sDay > 2 || eDay < lastCalDay - 1;
+        }
+        if (isYearKey(row.period)) {
+          const y = Number(row.period);
+          const ys = Date.UTC(y, 0, 1);
+          const ye = Date.UTC(y, 11, 31);
+          return Date.parse(row.start) - ys > 2 * 864e5 || ye - Date.parse(row.end) > 2 * 864e5;
+        }
+        return false;
+      }
+
+      // =========================================================================
+      // CLIENT-SIDE SPOTIFY JSON PARSING, DEDUPLICATION & UTC+3 ANALYTICS ENGINE
+      // =========================================================================
+      function normalizePunct(s) {
+        return String(s || '')
+          .replace(/\u2026/g, '...')
+          .replace(/[\u2018\u2019\u201A\u201B\u2032`]/g, "'")
+          .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+          .replace(/[\u2013\u2014]/g, '-')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function canonKey(s) {
+        return normalizePunct(s)
+          .replace(/\.{3}\s*/g, '... ')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function normalizeArtist(raw) {
+        const cleaned = normalizePunct(raw);
+        if (!cleaned) return { name: '', key: '', isJackNoble: false };
+        if (/jack\s*noble/i.test(cleaned)) {
+          return { name: 'Bring Me The Horizon', key: 'bring me the horizon', isJackNoble: true };
+        }
+        return { name: cleaned, key: canonKey(cleaned), isJackNoble: false };
+      }
+
+      // Track normalization: merge ALL demos, live recordings, remasters, remixes, covers,
+      // acoustic/instrumental/radio/session/repented and other versions into the original track.
+      const TRACK_VERSION_RE = new RegExp(
+        [
+          '\\bremaster(?:ed)?\\b',
+          '\\bremix(?:ed)?\\b',
+          '\\brmx\\b',
+          '\\brepented\\b',
+          '\\blive\\b',
+          'l\\.i\\.v\\.e\\.',
+          '\\bconcert\\b',
+          '\\btour\\b',
+          '\\bfestival\\b',
+          '\\bunplugged\\b',
+          '\\bdemos?\\b',
+          '\\brehearsal\\b',
+          '\\brough\\s+mix\\b',
+          '\\bwork\\s+in\\s+progress\\b',
+          '\\briff\\s+tape\\b',
+          '\\bpre-?prod(?:uction)?\\b',
+          '\\bacoustic\\b',
+          '\\binstrumental\\b',
+          '\\bacapp?ella\\b',
+          '\\bversion\\b',
+          '\\bedit\\b',
+          '\\bmix\\b',
+          '\\btake\\s+\\d+\\b',
+          '\\bouttake\\b',
+          '\\bsession\\b',
+          '\\bmtv\\b',
+          '\\bbbc\\b',
+          '\\bcover\\b',
+          '\\bbonus\\b',
+          '\\balternat(?:e|ive)\\b',
+          '\\bre-?record(?:ed)?\\b',
+          '\\bre-?issue\\b',
+          '\\bre-?imagined\\b',
+          '\\bdeluxe\\b',
+          '\\bexplicit\\b',
+          '\\bclean\\b',
+          '\\bmono\\b',
+          '\\bstereo\\b',
+          '\\bextended\\b',
+          '\\boriginal\\s+(?:version|mix|demo|recording)\\b',
+          '\\bsingle\\s+(?:version|mix|edit)\\b',
+          '\\bradio\\s+(?:edit|version|mix)\\b',
+          '\\bslowed\\b',
+          '\\bsped\\s+up\\b',
+          '\\bnightcore\\b',
+          '\\b(?:official\\s+)?(?:music\\s+|lyric\\s+)?video\\b',
+          '\\b(?:official\\s+)?audio\\b',
+          '\\b(?:official\\s+)?lyrics?\\b',
+          '\\bvisualizer\\b',
+          '\\banniversary\\b',
+          '\\b\\d{4}\\s+digital\\b',
+          '\\bfrom\\s+["\'«].+["\'»]'
+        ].join('|'),
+        'i'
+      );
+
+      function normalizeTrack(raw, artistKey) {
+        const cleaned = normalizePunct(raw);
+        if (!cleaned) return { name: '', key: '', isVersion: false };
+        let s = cleaned;
+        let isVersion = false;
+        let guard = 0;
+
+        while (guard < 10) {
+          guard++;
+          let changed = false;
+
+          // Trailing (...) or [...] containing any version/demo/live/remaster/remix/cover marker
+          const pMatch = s.match(/^(.*?)\s*([\(\[])([^\)\]]+)([\)\]])\s*$/);
+          if (pMatch) {
+            const prefix = pMatch[1].trim();
+            const inner = pMatch[3].trim();
+            if (prefix && TRACK_VERSION_RE.test(inner)) {
+              s = prefix;
+              isVersion = true;
+              changed = true;
+              continue;
+            }
+          }
+
+          // Scan " - " segments left-to-right so multi-part metadata like
+          // "Master of Puppets - Live at The Aragon Ballroom - May 25th, 1986" strips cleanly from " - Live..."
+          const parts = s.split(' - ');
+          if (parts.length > 1) {
+            let cutIdx = -1;
+            for (let i = 1; i < parts.length; i++) {
+              if (TRACK_VERSION_RE.test(parts[i].trim())) {
+                cutIdx = i;
+                break;
+              }
+            }
+            if (cutIdx > 0) {
+              const prefix = parts.slice(0, cutIdx).join(' - ').trim();
+              if (prefix) {
+                s = prefix;
+                isVersion = true;
+                changed = true;
+                continue;
+              }
+            }
+          }
+
+          if (!changed) break;
+        }
+
+        let key = canonKey(s);
+        let name = s;
+
+        // BMTH special track rule
+        if (artistKey === 'bring me the horizon') {
+          if (
+            key === 'liquor & love lost' ||
+            key === 'liquor and love lost' ||
+            key === 'dragon slaying' ||
+            key === 'dragon slaying / liquor & love lost'
+          ) {
+            key = 'dragon slaying / liquor & love lost';
+            name = 'Dragon Slaying / Liquor & Love Lost';
+          }
+        }
+
+        return { name, key, isVersion };
+      }
+
+      const ALBUM_EDITION_RE = /(?:remaster(?:ed)?|remix(?:ed)?|deluxe|expanded|anniversary|edition|bonus|reissue|special|collector|explicit|clean|box\s*set|cover|repented|\bdemos?\b|\bep\b|\b\d+\s*years?\b)/i;
+
+      function normalizeAlbum(raw, artistKey) {
+        const cleaned = normalizePunct(raw);
+        if (!cleaned) return { name: '', key: '' };
+        let s = cleaned;
+        let guard = 0;
+
+        while (guard < 8) {
+          guard++;
+          let changed = false;
+
+          const pMatch = s.match(/^(.*?)\s*([\(\[])([^\)\]]+)([\)\]])\s*$/);
+          if (pMatch) {
+            const prefix = pMatch[1].trim();
+            const inner = pMatch[3].trim();
+            if (prefix && ALBUM_EDITION_RE.test(inner)) {
+              s = prefix;
+              changed = true;
+              continue;
+            }
+          }
+
+          const parts = s.split(' - ');
+          if (parts.length > 1) {
+            let cutIdx = -1;
+            for (let i = 1; i < parts.length; i++) {
+              if (ALBUM_EDITION_RE.test(parts[i].trim())) {
+                cutIdx = i;
+                break;
+              }
+            }
+            if (cutIdx > 0) {
+              const prefix = parts.slice(0, cutIdx).join(' - ').trim();
+              if (prefix) {
+                s = prefix;
+                changed = true;
+                continue;
+              }
+            }
+          }
+
+          if (!changed) break;
+        }
+
+        let key = canonKey(s);
+        let name = s;
+
+        // BMTH special album rules
+        if (artistKey === 'bring me the horizon') {
+          if (
+            key === 'count your blessings' ||
+            key === 'count your blessings | repented' ||
+            key === 'count your blessings repented' ||
+            key === 'count your blessings (+ repented)'
+          ) {
+            key = 'count your blessings (+ repented)';
+            name = 'Count Your Blessings (+ Repented)';
+          } else if (key.startsWith('this is what the edge of your seat was made for')) {
+            key = 'this is what the edge of your seat was made for';
+            name = 'This Is What the Edge of Your Seat Was Made For';
+          }
+        }
+
+        return { name, key };
+      }
+
+      function parseStandardTimeUtcMs(str) {
+        if (typeof str !== 'string') return NaN;
+        const m = str.trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+        if (!m) return NaN;
+        return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+      }
+
+      function utc3Parts(utcMs) {
+        const d = new Date(utcMs + UTC3_MS);
+        const y = String(d.getUTCFullYear());
+        const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const da = String(d.getUTCDate()).padStart(2, '0');
+        return {
+          y,
+          ym: `${y}-${mo}`,
+          ymd: `${y}-${mo}-${da}`
+        };
+      }
+
+      // =========================================================================
+      // YOUTUBE MUSIC (GOOGLE TAKEOUT watch-history.json) HELPERS
+      // =========================================================================
+      const YTM_MAX_GAP_MS = 10 * 60 * 1000; // Gaps up to 10 min count as continuous listening
+      const YTM_DEFAULT_MS = 210000;         // 3.5 min fallback when no session gap is available
+      const YTM_WATCH_PREFIX_RE = /^(?:Watched|Listened\s+to|Вы\s+посмотрели\s+видео|Просмотрено\s+видео|Вы\s+посмотрели|Просмотрено)\s+/i;
+      const YTM_REMOVED_RE = /^(?:a\s+video\s+that\s+has\s+been\s+removed|an?\s+unavailable\s+video|удаленное\s+видео|удалённое\s+видео|видео,\s*которое\s*было\s*удалено|https?:\/\/)/i;
+      const YTM_TOPIC_SUFFIX_RE = /\s*[-–—]\s*(?:Topic|тема|темы|thema|temat|tema|sujet|tópico)\s*$/i;
+
+      function stripYoutubeWatchPrefix(title) {
+        return String(title || '').replace(YTM_WATCH_PREFIX_RE, '').trim();
+      }
+
+      function cleanYoutubeArtist(name) {
+        return String(name || '').replace(YTM_TOPIC_SUFFIX_RE, '').trim();
+      }
+
+      function stripLeadingArtistFromTrack(track, artist) {
+        if (!track || !artist) return track;
+        const m = track.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+        if (m && canonKey(m[1]) === canonKey(artist)) {
+          return m[2].trim();
+        }
+        return track;
+      }
+
+      function calcMedian(arr) {
+        if (!arr || !arr.length) return 0;
+        const sorted = arr.slice().sort((a, b) => a - b);
+        const mid = sorted.length >> 1;
+        return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+      }
+
+      function aggregateRecords(records, bestArtist, bestTrack, bestAlbumForTrack) {
+        function makeBucket() {
+          return {
+            totalMs: 0,
+            plays: 0,
+            artistsSet: new Set(),
+            tracksSet: new Set(),
+            days30: new Set(),
+            daysAny: new Set(),
+            start: null,
+            end: null,
+            artistMs: new Map(),
+            trackStats: new Map(), // tk -> { artistKey, plays, ms }
+            albumPlays: new Map()  // ak -> { artistKey, album, artist, plays }
+          };
+        }
+
+        const allB = makeBucket();
+        const yearMap = new Map();
+        const monthMap = new Map();
+
+        for (let i = 0; i < records.length; i++) {
+          const r = records[i];
+          const { y, ym, ymd } = utc3Parts(r.utcMs);
+          let yB = yearMap.get(y);
+          if (!yB) { yB = makeBucket(); yearMap.set(y, yB); }
+          let mB = monthMap.get(ym);
+          if (!mB) { mB = makeBucket(); monthMap.set(ym, mB); }
+
+          const tk = `${r.artistKey}|${r.trackKey}`;
+          const recAlb = bestAlbumForTrack.get(tk);
+          let albKey = r.albumKey;
+          let albName = r.albumName;
+          if (recAlb && (!albKey || r.isVideo || r.isVersion || r.isJackNoble || albKey === r.trackKey)) {
+            albKey = recAlb.key;
+            albName = recAlb.name;
+          }
+
+          const isPlay = r.ms >= 30000;
+          const targets = [allB, yB, mB];
+
+          for (let t = 0; t < 3; t++) {
+            const b = targets[t];
+            b.totalMs += r.ms;
+            if (!b.start || ymd < b.start) b.start = ymd;
+            if (!b.end || ymd > b.end) b.end = ymd;
+
+            if (r.ms > 0) {
+              b.artistsSet.add(r.artistKey);
+              b.tracksSet.add(tk);
+              b.daysAny.add(ymd);
+              b.artistMs.set(r.artistKey, (b.artistMs.get(r.artistKey) || 0) + r.ms);
+            }
+            if (isPlay) {
+              b.plays++;
+              b.days30.add(ymd);
+
+              const ts = b.trackStats.get(tk);
+              if (ts) { ts.plays++; ts.ms += r.ms; }
+              else b.trackStats.set(tk, { artistKey: r.artistKey, plays: 1, ms: r.ms });
+
+              if (albKey) {
+                const ak = `${r.artistKey}|${albKey}`;
+                const ap = b.albumPlays.get(ak);
+                if (ap) ap.plays++;
+                else b.albumPlays.set(ak, { artistKey: r.artistKey, album: albName, artist: bestArtist.get(r.artistKey) || r.artistName, plays: 1 });
+              }
+            }
+          }
+        }
+
+        const sortedYears = Array.from(yearMap.keys()).sort();
+        const sortedMonths = Array.from(monthMap.keys()).sort();
+        const SUMMARY = [];
+        const ARTISTS = [];
+        const TRACKS = [];
+        const ALBUMS = [];
+        const ARTIST_TRACKS = {};
+        const ARTIST_ALBUMS = {};
+
+        function pushBucket(periodKey, b) {
+          SUMMARY.push({
+            period: periodKey,
+            start: b.start || '',
+            end: b.end || '',
+            minutes: Math.round(b.totalMs / 60000),
+            plays: b.plays,
+            artists: b.artistsSet.size,
+            tracks: b.tracksSet.size,
+            days: b.days30.size > 0 ? b.days30.size : b.daysAny.size
+          });
+
+          const topA = Array.from(b.artistMs.entries())
+            .map(([k, ms]) => ({ key: k, artist: bestArtist.get(k) || k, minutes: Math.round(ms / 60000), ms }))
+            .sort((a, b2) => b2.ms - a.ms || a.artist.localeCompare(b2.artist, 'ru'))
+            .slice(0, 20);
+          topA.forEach((r, i) => ARTISTS.push({ period: periodKey, rank: i + 1, artist: r.artist, minutes: r.minutes }));
+
+          const topArtistKeyToName = new Map(topA.map((r) => [r.key, r.artist]));
+          const tracksByArtist = new Map();
+          const albumsByArtist = new Map();
+
+          const allTrackRows = Array.from(b.trackStats.entries()).map(([tk, st]) => {
+            const ak = st.artistKey;
+            const sep = tk.indexOf('|');
+            const row = {
+              artistKey: ak,
+              track: bestTrack.get(tk) || tk.slice(sep + 1),
+              artist: bestArtist.get(ak) || ak,
+              plays: st.plays,
+              ms: st.ms
+            };
+            if (topArtistKeyToName.has(ak)) {
+              let arr = tracksByArtist.get(ak);
+              if (!arr) { arr = []; tracksByArtist.set(ak, arr); }
+              arr.push(row);
+            }
+            return row;
+          });
+
+          const topT = allTrackRows
+            .sort((a, b2) => b2.plays - a.plays || b2.ms - a.ms || a.track.localeCompare(b2.track, 'ru'))
+            .slice(0, 20);
+          topT.forEach((r, i) => TRACKS.push({ period: periodKey, rank: i + 1, track: r.track, artist: r.artist, plays: r.plays }));
+
+          const allAlbumRows = Array.from(b.albumPlays.values());
+          for (let i = 0; i < allAlbumRows.length; i++) {
+            const row = allAlbumRows[i];
+            if (topArtistKeyToName.has(row.artistKey)) {
+              let arr = albumsByArtist.get(row.artistKey);
+              if (!arr) { arr = []; albumsByArtist.set(row.artistKey, arr); }
+              arr.push(row);
+            }
+          }
+
+          const topAl = allAlbumRows
+            .sort((a, b2) => b2.plays - a.plays || a.album.localeCompare(b2.album, 'ru'))
+            .slice(0, 20);
+          topAl.forEach((r, i) => ALBUMS.push({ period: periodKey, rank: i + 1, album: r.album, artist: r.artist, plays: r.plays }));
+
+          const periodArtistTracks = {};
+          const periodArtistAlbums = {};
+          topA.forEach((aRow) => {
+            const aTracks = (tracksByArtist.get(aRow.key) || [])
+              .sort((a, b2) => b2.plays - a.plays || b2.ms - a.ms || a.track.localeCompare(b2.track, 'ru'))
+              .slice(0, 20)
+              .map((r, i) => ({ rank: i + 1, track: r.track, plays: r.plays }));
+            periodArtistTracks[aRow.artist] = aTracks;
+
+            const aAlbums = (albumsByArtist.get(aRow.key) || [])
+              .sort((a, b2) => b2.plays - a.plays || a.album.localeCompare(b2.album, 'ru'))
+              .slice(0, 20)
+              .map((r, i) => ({ rank: i + 1, album: r.album, plays: r.plays }));
+            periodArtistAlbums[aRow.artist] = aAlbums;
+          });
+          ARTIST_TRACKS[periodKey] = periodArtistTracks;
+          ARTIST_ALBUMS[periodKey] = periodArtistAlbums;
+        }
+
+        pushBucket(ALL, allB);
+        sortedYears.forEach((y) => pushBucket(y, yearMap.get(y)));
+        sortedMonths.forEach((ym) => pushBucket(ym, monthMap.get(ym)));
+
+        return { SUMMARY, ARTISTS, TRACKS, ALBUMS, ARTIST_TRACKS, ARTIST_ALBUMS };
+      }
+
+      function processMusicFiles(filesData) {
+        const extRows = [];
+        const stdRows = [];
+        const ytTimeline = [];
+        let ytNonMusicSeen = 0;
+
+        for (const f of filesData) {
+          const isVideo = /video/i.test(f.name);
+          const arr = Array.isArray(f.data) ? f.data : [];
+
+          for (let i = 0; i < arr.length; i++) {
+            const row = arr[i];
+            if (!row || typeof row !== 'object') continue;
+
+            if ('ts' in row && 'ms_played' in row) {
+              if (row.episode_name || row.episode_show_name || row.spotify_episode_uri || row.audiobook_title || row.audiobook_uri) continue;
+              const rawTrack = row.master_metadata_track_name;
+              const rawArtist = row.master_metadata_album_artist_name;
+              if (!rawTrack || typeof rawTrack !== 'string' || !rawTrack.trim()) continue;
+              if (!rawArtist || typeof rawArtist !== 'string' || !rawArtist.trim()) continue;
+
+              const ms = Number(row.ms_played) || 0;
+              if (ms < 0) continue;
+              const utcMs = Date.parse(row.ts);
+              if (Number.isNaN(utcMs)) continue;
+
+              const art = normalizeArtist(rawArtist);
+              const trk = normalizeTrack(rawTrack, art.key);
+              const alb = normalizeAlbum(
+                typeof row.master_metadata_album_album_name === 'string' ? row.master_metadata_album_album_name : '',
+                art.key
+              );
+
+              extRows.push({
+                source: 'spotify',
+                ts: String(row.ts),
+                offlineTs: row.offline_timestamp ?? '',
+                utcMs,
+                ms,
+                artistKey: art.key,
+                artistName: art.name,
+                trackKey: trk.key,
+                trackName: trk.name,
+                albumKey: alb.key,
+                albumName: alb.name,
+                isVideo,
+                isVersion: trk.isVersion,
+                isJackNoble: art.isJackNoble
+              });
+            } else if ('endTime' in row && 'msPlayed' in row) {
+              const rawTrack = row.trackName;
+              const rawArtist = row.artistName;
+              if (!rawTrack || typeof rawTrack !== 'string' || !rawTrack.trim()) continue;
+              if (!rawArtist || typeof rawArtist !== 'string' || !rawArtist.trim()) continue;
+
+              const ms = Number(row.msPlayed) || 0;
+              if (ms < 0) continue;
+              const utcMs = parseStandardTimeUtcMs(row.endTime);
+              if (Number.isNaN(utcMs)) continue;
+
+              const art = normalizeArtist(rawArtist);
+              const trk = normalizeTrack(rawTrack, art.key);
+
+              stdRows.push({
+                source: 'spotify',
+                utcMs,
+                ms,
+                artistKey: art.key,
+                artistName: art.name,
+                trackKey: trk.key,
+                trackName: trk.name,
+                albumKey: '',
+                albumName: '',
+                isVideo: false,
+                isVersion: trk.isVersion,
+                isJackNoble: art.isJackNoble
+              });
+            } else if ('time' in row && 'title' in row && ('header' in row || 'titleUrl' in row || 'products' in row)) {
+              // Google Takeout YouTube / YouTube Music watch-history.json
+              const utcMs = Date.parse(row.time);
+              if (Number.isNaN(utcMs)) continue;
+
+              const isYtm =
+                row.header === 'YouTube Music' ||
+                (typeof row.titleUrl === 'string' && /(?:^|\/\/)music\.youtube\.com/i.test(row.titleUrl));
+              const isAd =
+                Array.isArray(row.details) &&
+                row.details.some((d) => d && /google\s*ads|реклам/i.test(String(d.name || '')));
+              const rawTitle = stripYoutubeWatchPrefix(row.title);
+              const rawSub =
+                Array.isArray(row.subtitles) && row.subtitles[0] && typeof row.subtitles[0].name === 'string'
+                  ? row.subtitles[0].name
+                  : '';
+
+              if (!isYtm) {
+                ytNonMusicSeen++;
+                ytTimeline.push({ ts: String(row.time), utcMs, isMusic: false, rawTitle, rawSub });
+                continue;
+              }
+
+              if (isAd || !rawTitle || YTM_REMOVED_RE.test(rawTitle) || !rawSub.trim()) {
+                // Keep as timeline boundary so the preceding track gets an accurate duration gap
+                ytTimeline.push({ ts: String(row.time), utcMs, isMusic: false, rawTitle, rawSub });
+                continue;
+              }
+
+              let cleanedArtist = cleanYoutubeArtist(rawSub);
+              let cleanedTrack = rawTitle;
+
+              // Handle "Various Artists" or "Release" channel where title is "Artist - Track"
+              if (/^(?:various\s+artists|release)$/i.test(cleanedArtist)) {
+                const splitMatch = cleanedTrack.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+                if (splitMatch) {
+                  cleanedArtist = splitMatch[1].trim();
+                  cleanedTrack = splitMatch[2].trim();
+                }
+              } else {
+                cleanedTrack = stripLeadingArtistFromTrack(cleanedTrack, cleanedArtist);
+              }
+
+              const art = normalizeArtist(cleanedArtist);
+              const trk = normalizeTrack(cleanedTrack, art.key);
+              if (!art.key || !trk.key) {
+                ytTimeline.push({ ts: String(row.time), utcMs, isMusic: false, rawTitle, rawSub });
+                continue;
+              }
+
+              ytTimeline.push({
+                ts: String(row.time),
+                utcMs,
+                isMusic: true,
+                rawTitle,
+                rawSub,
+                artistKey: art.key,
+                artistName: art.name,
+                trackKey: trk.key,
+                trackName: trk.name,
+                isVersion: trk.isVersion,
+                isJackNoble: art.isJackNoble
+              });
+            }
+          }
+        }
+
+        // 1. Exact dedupe within Spotify Extended rows
+        const extSeen = new Set();
+        const uniqExt = [];
+        let dupesRemoved = 0;
+
+        for (let i = 0; i < extRows.length; i++) {
+          const r = extRows[i];
+          const sig = `${r.ts}|${r.offlineTs}|${r.artistKey}|${r.trackKey}|${r.ms}`;
+          if (extSeen.has(sig)) {
+            dupesRemoved++;
+            continue;
+          }
+          extSeen.add(sig);
+          uniqExt.push(r);
+        }
+
+        // 2. Dedupe Spotify Standard rows overlapping Extended rows (±90s & ±1500ms)
+        const extByTrack = new Map();
+        for (let i = 0; i < uniqExt.length; i++) {
+          const r = uniqExt[i];
+          const tk = `${r.artistKey}|${r.trackKey}`;
+          let list = extByTrack.get(tk);
+          if (!list) { list = []; extByTrack.set(tk, list); }
+          list.push({ utcMs: r.utcMs, ms: r.ms, used: false });
+        }
+        for (const list of extByTrack.values()) {
+          list.sort((a, b) => a.utcMs - b.utcMs);
+        }
+
+        const keptStd = [];
+        const TIME_WIN = 90000;
+        const DUR_TOL = 1500;
+
+        for (let i = 0; i < stdRows.length; i++) {
+          const r = stdRows[i];
+          const tk = `${r.artistKey}|${r.trackKey}`;
+          const list = extByTrack.get(tk);
+          let matched = false;
+
+          if (list && list.length) {
+            let lo = 0, hi = list.length - 1;
+            const minT = r.utcMs - TIME_WIN;
+            const maxT = r.utcMs + TIME_WIN;
+            while (lo < hi) {
+              const mid = (lo + hi) >> 1;
+              if (list[mid].utcMs < minT) lo = mid + 1;
+              else hi = mid;
+            }
+            let bestIdx = -1, bestDiff = Infinity;
+            for (let j = lo; j < list.length && list[j].utcMs <= maxT; j++) {
+              if (list[j].used) continue;
+              if (Math.abs(list[j].ms - r.ms) <= DUR_TOL) {
+                const td = Math.abs(list[j].utcMs - r.utcMs);
+                if (td < bestDiff) { bestDiff = td; bestIdx = j; }
+              }
+            }
+            if (bestIdx !== -1) {
+              list[bestIdx].used = true;
+              matched = true;
+              dupesRemoved++;
+            }
+          }
+          if (!matched) keptStd.push(r);
+        }
+
+        const spotifyRecords = uniqExt.concat(keptStd);
+
+        // 3. Dedupe YouTube Takeout timeline & estimate track durations from session gaps
+        const ytSeen = new Set();
+        const uniqYtTimeline = [];
+        for (let i = 0; i < ytTimeline.length; i++) {
+          const ev = ytTimeline[i];
+          const sig = ev.isMusic
+            ? `m|${ev.ts}|${ev.artistKey}|${ev.trackKey}`
+            : `b|${ev.ts}|${ev.rawTitle}`;
+          if (ytSeen.has(sig)) {
+            if (ev.isMusic) dupesRemoved++;
+            continue;
+          }
+          ytSeen.add(sig);
+          uniqYtTimeline.push(ev);
+        }
+        uniqYtTimeline.sort((a, b) => a.utcMs - b.utcMs);
+
+        // Collect reference track durations from Spotify (>= 30s) and measured YTM in-session gaps
+        const trackDurationSamples = new Map();
+        for (let i = 0; i < spotifyRecords.length; i++) {
+          const r = spotifyRecords[i];
+          if (r.ms >= 30000 && r.ms <= 1200000) {
+            const tk = `${r.artistKey}|${r.trackKey}`;
+            let arr = trackDurationSamples.get(tk);
+            if (!arr) { arr = []; trackDurationSamples.set(tk, arr); }
+            arr.push(r.ms);
+          }
+        }
+
+        const ytmMeasuredGaps = [];
+        const ytmProvisional = [];
+        for (let i = 0; i < uniqYtTimeline.length; i++) {
+          const cur = uniqYtTimeline[i];
+          if (!cur.isMusic) continue;
+
+          // Find next distinct timestamp event in the combined YouTube timeline
+          let nextUtcMs = null;
+          for (let j = i + 1; j < uniqYtTimeline.length; j++) {
+            if (uniqYtTimeline[j].utcMs > cur.utcMs) {
+              nextUtcMs = uniqYtTimeline[j].utcMs;
+              break;
+            }
+          }
+
+          let measuredMs = null;
+          if (nextUtcMs !== null) {
+            const gap = nextUtcMs - cur.utcMs;
+            if (gap > 0 && gap <= YTM_MAX_GAP_MS) {
+              measuredMs = gap;
+              if (gap >= 30000) {
+                const tk = `${cur.artistKey}|${cur.trackKey}`;
+                let arr = trackDurationSamples.get(tk);
+                if (!arr) { arr = []; trackDurationSamples.set(tk, arr); }
+                arr.push(gap);
+              }
+              if (gap >= 60000 && gap <= 480000) {
+                ytmMeasuredGaps.push(gap);
+              }
+            }
+          }
+
+          ytmProvisional.push({ cur, measuredMs });
+        }
+
+        const ytmSessionMedianMs = ytmMeasuredGaps.length ? calcMedian(ytmMeasuredGaps) : YTM_DEFAULT_MS;
+        const ytmRecords = [];
+        for (let i = 0; i < ytmProvisional.length; i++) {
+          const { cur, measuredMs } = ytmProvisional[i];
+          const tk = `${cur.artistKey}|${cur.trackKey}`;
+          const ms = measuredMs !== null
+            ? measuredMs
+            : (calcMedian(trackDurationSamples.get(tk)) || ytmSessionMedianMs);
+
+          ytmRecords.push({
+            source: 'ytm',
+            utcMs: cur.utcMs,
+            ms,
+            artistKey: cur.artistKey,
+            artistName: cur.artistName,
+            trackKey: cur.trackKey,
+            trackName: cur.trackName,
+            albumKey: '',
+            albumName: '',
+            isVideo: false,
+            isVersion: cur.isVersion,
+            isJackNoble: cur.isJackNoble
+          });
+        }
+
+        const records = spotifyRecords.concat(ytmRecords);
+
+        // 4. Canonical display names & multi-track studio album recovery (shared across platforms)
+        const artistVotes = new Map();
+        const trackVotes = new Map();
+        const albumTrackSets = new Map(); // (artistKey|albumKey) -> Set(trackKey)
+        const studioTrackAlbumCounts = new Map(); // studio non-version plays
+        const anyTrackAlbumCounts = new Map();    // fallback if track only played as live/demo/cover
+
+        for (let i = 0; i < records.length; i++) {
+          const r = records[i];
+          const tk = `${r.artistKey}|${r.trackKey}`;
+
+          let av = artistVotes.get(r.artistKey);
+          if (!av) { av = new Map(); artistVotes.set(r.artistKey, av); }
+          av.set(r.artistName, (av.get(r.artistName) || 0) + 1);
+
+          let tv = trackVotes.get(tk);
+          if (!tv) { tv = new Map(); trackVotes.set(tk, tv); }
+          tv.set(r.trackName, (tv.get(r.trackName) || 0) + 1);
+
+          if (!r.isVideo && r.albumKey) {
+            const ak = `${r.artistKey}|${r.albumKey}`;
+            let ts = albumTrackSets.get(ak);
+            if (!ts) { ts = new Set(); albumTrackSets.set(ak, ts); }
+            ts.add(r.trackKey);
+
+            let anyAm = anyTrackAlbumCounts.get(tk);
+            if (!anyAm) { anyAm = new Map(); anyTrackAlbumCounts.set(tk, anyAm); }
+            const prevAny = anyAm.get(r.albumKey);
+            if (prevAny) prevAny.count++;
+            else anyAm.set(r.albumKey, { key: r.albumKey, name: r.albumName, count: 1 });
+
+            if (!r.isVersion && !r.isJackNoble) {
+              let am = studioTrackAlbumCounts.get(tk);
+              if (!am) { am = new Map(); studioTrackAlbumCounts.set(tk, am); }
+              const prev = am.get(r.albumKey);
+              if (prev) prev.count++;
+              else am.set(r.albumKey, { key: r.albumKey, name: r.albumName, count: 1 });
+            }
+          }
+        }
+
+        const bestArtist = new Map();
+        for (const [k, m] of artistVotes.entries()) {
+          let best = '', bestC = -1;
+          for (const [name, c] of m.entries()) { if (c > bestC) { best = name; bestC = c; } }
+          bestArtist.set(k, best);
+        }
+
+        const bestTrack = new Map();
+        for (const [tk, m] of trackVotes.entries()) {
+          let best = '', bestC = -1;
+          for (const [name, c] of m.entries()) { if (c > bestC) { best = name; bestC = c; } }
+          bestTrack.set(tk, best);
+        }
+
+        const bestAlbumForTrack = new Map();
+        for (const [tk, anyAm] of anyTrackAlbumCounts.entries()) {
+          const am = studioTrackAlbumCounts.get(tk) || anyAm;
+          const sep = tk.indexOf('|');
+          const artistKey = tk.slice(0, sep);
+          const trackKey = tk.slice(sep + 1);
+          let best = null, bestScore = -1;
+          for (const cand of am.values()) {
+            const ak = `${artistKey}|${cand.key}`;
+            const uniqTracks = albumTrackSets.get(ak)?.size || 1;
+            const score = (uniqTracks > 1 ? 100000 : 0) + (cand.key !== trackKey ? 10000 : 0) + uniqTracks * 50 + cand.count;
+            if (score > bestScore) { bestScore = score; best = cand; }
+          }
+          if (best) bestAlbumForTrack.set(tk, best);
+        }
+
+        // 5. Aggregate overall + per-source (when both Spotify and YouTube Music are loaded)
+        const hasSpotify = spotifyRecords.length > 0;
+        const hasYtm = ytmRecords.length > 0;
+        const datasets = {
+          all: aggregateRecords(records, bestArtist, bestTrack, bestAlbumForTrack)
+        };
+        if (hasSpotify && hasYtm) {
+          datasets.spotify = aggregateRecords(spotifyRecords, bestArtist, bestTrack, bestAlbumForTrack);
+          datasets.ytm = aggregateRecords(ytmRecords, bestArtist, bestTrack, bestAlbumForTrack);
+        }
+
+        return {
+          datasets,
+          sources: { spotify: hasSpotify, ytm: hasYtm },
+          isDemo: false,
+          stats: {
+            filesCount: filesData.length,
+            totalRecords: records.length,
+            spotifyRecords: spotifyRecords.length,
+            ytmRecords: ytmRecords.length,
+            ytNonMusicSeen,
+            dupesRemoved
+          }
+        };
+      }
+
+      // =========================================================================
+      // STATE & RENDERING
+      // =========================================================================
+      let DATA = null;
+      let activeSource = 'all';
+      let activePeriod = ALL;
+      let activeYear = null;
+      let activeArtist = null;
+
+      const root = document.getElementById('spotify');
+      const pageTitleEl = document.getElementById('page-title');
+      const fileInput = document.getElementById('file-input');
+      const loaderBar = document.getElementById('loader-bar');
+      const loaderDot = document.getElementById('loader-dot');
+      const loaderText = document.getElementById('loader-text');
+      const btnUpload = document.getElementById('btn-upload');
+      const btnUploadEmpty = document.getElementById('btn-upload-empty');
+      const btnExport = document.getElementById('btn-export');
+      const emptyState = document.getElementById('empty-state');
+      const emptyStatus = document.getElementById('empty-status');
+      const reportWrap = document.getElementById('report');
+      const dragOverlay = document.getElementById('drag-overlay');
+      const trendStage = document.getElementById('trend-stage');
+      const trendTip = document.getElementById('trend-tip');
+      const sourceFiltersEl = document.getElementById('source-filters');
+      const footNoteEl = document.getElementById('foot-note');
+      const tArtistChip = document.getElementById('t-artist-chip');
+      const alArtistChip = document.getElementById('al-artist-chip');
+
+      const el = (tag, cls, text) => {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text != null) node.textContent = text;
+        return node;
+      };
+
+      function getActiveDataset() {
+        if (!DATA || !DATA.datasets) return null;
+        return DATA.datasets[activeSource] || DATA.datasets.all || null;
+      }
+
+      function getReportTitle(sources) {
+        if (!sources) return 'Музыка по месяцам';
+        if (sources.spotify && sources.ytm) return 'Spotify и YouTube Music по месяцам';
+        if (sources.ytm) return 'YouTube Music по месяцам';
+        return 'Spotify по месяцам';
+      }
+
+      function getFootnoteText(sources, viewSource) {
+        const showSpot = viewSource === 'spotify' || (viewSource === 'all' && sources.spotify);
+        const showYtm = viewSource === 'ytm' || (viewSource === 'all' && sources.ytm);
+
+        if (showSpot && showYtm) {
+          return 'Как считалось: объединены данные Spotify (аудио и видео) и YouTube Music (из watch-history.json; обычные видео YouTube и удалённые ролики исключены). В Spotify минуты считаются точно, а в YouTube Music оцениваются по интервалу до следующей записи в истории (для последнего трека сессии — по медианной длительности). Прослушивание — запуск трека от 30 секунд. Месяцы — по UTC+3. Все демки, концертные (live) записи, ремастеры, ремиксы, акустические и прочие версии треков объединяются с оригиналами. Альбомы ранжируются по прослушиваниям их треков (для YouTube Music альбом подтягивается из Spotify, если трек там встречался).';
+        }
+        if (showYtm) {
+          return 'Как считалось: учтены только прослушивания YouTube Music из watch-history.json (обычные видео YouTube и удалённые ролики исключены). Поскольку Google Takeout не хранит длительность, минуты каждого трека оцениваются по интервалу до следующей записи в истории (для последнего трека сессии — по медианной длительности трека или сессии). Прослушивание — трек от 30 секунд. Месяцы — по UTC+3. Все демки, концертные (live) записи, ремастеры, ремиксы, акустические и прочие версии треков объединяются с оригиналами. Google Takeout не передаёт названия альбомов.';
+        }
+        return 'Как считалось: музыка и видео из Spotify объединены. Минуты — всё проигранное время, включая пропущенные треки. Прослушивание — запуск трека, который играл 30 секунд и дольше (так считает сам Spotify). Месяцы — по UTC+3. Все демки, концертные (live) записи, ремастеры, ремиксы, акустические и прочие версии треков объединяются с оригиналами (например, «Holy Wars… – 2004 Remix» = «Holy Wars…»). Альбомы ранжируются по прослушиваниям их треков.';
+      }
+
+      function pluralRaz(n) {
+        const a = Math.abs(Math.round(n)) % 100;
+        const l = a % 10;
+        if (a > 10 && a < 20) return 'раз';
+        if (l >= 2 && l <= 4) return 'раза';
+        return 'раз';
+      }
+
+      function readHash() {
+        const ds = getActiveDataset();
+        if (!ds || !ds.SUMMARY.length) return;
+        try {
+          const h = decodeURIComponent(location.hash.slice(1));
+          if (ds.SUMMARY.some((r) => r.period === h)) {
+            activePeriod = h;
+            activeYear = isYearKey(h) ? h : null;
+          } else {
+            activePeriod = ALL;
+            activeYear = null;
+          }
+        } catch (e) {
+          activePeriod = ALL;
+          activeYear = null;
+        }
+      }
+
+      function setSource(src) {
+        if (!DATA || !DATA.datasets || !DATA.datasets[src] || activeSource === src) return;
+        activeSource = src;
+        const ds = getActiveDataset();
+        if (ds && !ds.SUMMARY.some((r) => r.period === activePeriod)) {
+          activePeriod = ALL;
+          activeYear = null;
+        }
+        activeArtist = null;
+        draw(true);
+      }
+
+      function setPeriod(p, keepYear = false) {
+        if (!DATA) return;
+        activePeriod = p;
+        if (p === ALL) {
+          activeYear = null;
+        } else if (isYearKey(p)) {
+          activeYear = p;
+        } else if (!keepYear) {
+          activeYear = null;
+        }
+        try {
+          const nextHash = p === ALL ? '' : '#' + encodeURIComponent(p);
+          if (location.hash !== nextHash) {
+            history.replaceState(null, '', nextHash || location.pathname + location.search);
+          }
+        } catch (e) {}
+        draw(true);
+      }
+
+      function renderDelta(targetEl, currentVal, prevRow, field, fallbackText) {
+        targetEl.className = 'kpi-delta';
+        if (!prevRow || !prevRow[field] || prevRow[field] <= 0) {
+          targetEl.textContent = fallbackText;
+          return;
+        }
+        const diff = (currentVal - prevRow[field]) / prevRow[field];
+        const arrow = diff >= 0 ? '↑ ' : '↓ ';
+        targetEl.classList.add(diff >= 0 ? 'up' : 'down');
+        targetEl.textContent = arrow + pct(diff) + ' к ' + periodChipLabel(prevRow.period);
+      }
+
+      function renderList(containerId, items, valueFormatter, labelFn, subFn, opts) {
+        const listEl = document.getElementById(containerId);
+        const emptyMsg = (opts && opts.emptyText) || 'Нет данных за выбранный период.';
+        if (!items.length) {
+          listEl.replaceChildren(el('li', 'note', emptyMsg));
+          return;
+        }
+        const maxVal = Math.max(items[0].value, 1);
+        const clickable = Boolean(opts && opts.onSelect);
+        listEl.replaceChildren(
+          ...items.map((item) => {
+            const label = labelFn(item);
+            const nameEl = el('span', 'name', label);
+            const sub = subFn ? subFn(item) : '';
+            if (sub) {
+              nameEl.append(el('small', null, sub));
+            }
+            nameEl.title = sub ? label + ' — ' + sub : label;
+
+            const barWrap = el('span', 'bar');
+            const barFill = el('i');
+            barFill.style.width = Math.max(2, (item.value / maxVal) * 100).toFixed(1) + '%';
+            barWrap.append(barFill);
+
+            if (clickable) {
+              const li = el('li', 'row-item');
+              const btn = el('button', 'row row-btn');
+              btn.type = 'button';
+              const isSelected = opts.selectedValue === label;
+              btn.setAttribute('aria-pressed', String(isSelected));
+              btn.setAttribute(
+                'aria-label',
+                isSelected ? 'Снять фильтр по исполнителю ' + label : 'Показать треки и альбомы: ' + label
+              );
+              btn.append(
+                el('span', 'rank', String(item.rank)),
+                nameEl,
+                el('span', 'val', valueFormatter(item.value)),
+                barWrap
+              );
+              btn.addEventListener('click', () => opts.onSelect(label));
+              li.append(btn);
+              return li;
+            }
+
+            const li = el('li', 'row');
+            li.append(
+              el('span', 'rank', String(item.rank)),
+              nameEl,
+              el('span', 'val', valueFormatter(item.value)),
+              barWrap
+            );
+            return li;
+          })
+        );
+      }
+
+      function setArtistFilter(artistName) {
+        if (!DATA) return;
+        activeArtist = activeArtist === artistName ? null : artistName;
+        renderTopCards(activePeriod, true);
+      }
+
+      function renderTopCards(p, animateFiltered) {
+        const ds = getActiveDataset();
+        if (!ds) return;
+        const { ARTISTS, TRACKS, ALBUMS, ARTIST_TRACKS, ARTIST_ALBUMS } = ds;
+        const periodArtists = ARTISTS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.minutes }));
+        const isYtmOnlyView = activeSource === 'ytm' || (!DATA.sources.spotify && DATA.sources.ytm);
+
+        if (activeArtist && !periodArtists.some((a) => a.artist === activeArtist)) {
+          activeArtist = null;
+        }
+
+        const pLabel = periodFullLabel(p);
+        document.getElementById('a-note').textContent = activeArtist
+          ? 'По минутам · ' + pLabel + ' · нажмите снова для сброса'
+          : 'По минутам · ' + pLabel + ' · нажмите для фильтра';
+
+        renderList(
+          'artists',
+          periodArtists,
+          (v) => fmt(v) + ' мин',
+          (item) => item.artist,
+          null,
+          { selectedValue: activeArtist, onSelect: setArtistFilter }
+        );
+
+        let displayTracks;
+        let displayAlbums;
+        if (activeArtist) {
+          const aTracks = (ARTIST_TRACKS && ARTIST_TRACKS[p] && ARTIST_TRACKS[p][activeArtist]) || [];
+          const aAlbums = (ARTIST_ALBUMS && ARTIST_ALBUMS[p] && ARTIST_ALBUMS[p][activeArtist]) || [];
+          displayTracks = aTracks.map((r) => ({ ...r, value: r.plays }));
+          displayAlbums = aAlbums.map((r) => ({ ...r, value: r.plays }));
+
+          tArtistChip.replaceChildren(el('span', 'artist-chip-label', activeArtist), el('span', 'chip-x', '×'));
+          tArtistChip.title = 'Сбросить фильтр по исполнителю';
+          tArtistChip.hidden = false;
+
+          alArtistChip.replaceChildren(el('span', 'artist-chip-label', activeArtist), el('span', 'chip-x', '×'));
+          alArtistChip.title = 'Сбросить фильтр по исполнителю';
+          alArtistChip.hidden = false;
+
+          document.getElementById('t-note').textContent = 'Треки ' + activeArtist + ' от 30 секунд · ' + pLabel;
+          document.getElementById('al-note').textContent = 'Альбомы ' + activeArtist + ' по прослушиваниям · ' + pLabel;
+        } else {
+          displayTracks = TRACKS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.plays }));
+          displayAlbums = ALBUMS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.plays }));
+
+          tArtistChip.hidden = true;
+          alArtistChip.hidden = true;
+
+          document.getElementById('t-note').textContent = 'По числу прослушиваний от 30 секунд · ' + pLabel;
+          document.getElementById('al-note').textContent = 'По прослушиваниям треков · ' + pLabel;
+        }
+
+        const emptyAlbumsText = isYtmOnlyView
+          ? 'Google Takeout для YouTube Music не включает названия альбомов.'
+          : (activeArtist ? 'Нет данных по альбомам этого исполнителя за выбранный период.' : 'Нет данных за выбранный период.');
+
+        renderList(
+          'tracks',
+          displayTracks,
+          (v) => fmt(v) + ' ' + pluralRaz(v),
+          (item) => item.track,
+          activeArtist ? null : (item) => item.artist,
+          { emptyText: activeArtist ? 'Нет треков от 30 секунд у этого исполнителя за выбранный период.' : 'Нет данных за выбранный период.' }
+        );
+        renderList(
+          'albums',
+          displayAlbums,
+          (v) => fmt(v) + ' ' + pluralRaz(v),
+          (item) => item.album,
+          activeArtist ? null : (item) => item.artist,
+          { emptyText: emptyAlbumsText }
+        );
+
+        if (animateFiltered) {
+          ['tracks', 'albums'].forEach((id) => {
+            const listEl = document.getElementById(id);
+            listEl.classList.remove('anim-list');
+            void listEl.offsetWidth;
+            listEl.classList.add('anim-list');
+          });
+        }
+      }
+
+      function positionTip(ev) {
+        const stageRect = trendStage.getBoundingClientRect();
+        const tipW = trendTip.offsetWidth;
+        let x = ev.clientX - stageRect.left - tipW / 2;
+        x = Math.max(4, Math.min(stageRect.width - tipW - 4, x));
+        trendTip.style.left = Math.round(x) + 'px';
+      }
+
+      function draw(anim) {
+        const ds = getActiveDataset();
+        if (!DATA || !ds || !ds.SUMMARY.length) {
+          emptyState.hidden = false;
+          loaderBar.hidden = true;
+          reportWrap.hidden = true;
+          btnExport.disabled = true;
+          return;
+        }
+
+        emptyState.hidden = true;
+        loaderBar.hidden = false;
+        reportWrap.hidden = false;
+        btnExport.disabled = false;
+
+        const titleText = getReportTitle(DATA.sources);
+        pageTitleEl.textContent = titleText;
+        document.title = titleText;
+        footNoteEl.textContent = getFootnoteText(DATA.sources, activeSource);
+
+        // Optional Source Switcher (shown only when both Spotify and YouTube Music are loaded)
+        if (DATA.sources.spotify && DATA.sources.ytm) {
+          const srcOpts = [
+            { id: 'all', label: 'Все сервисы' },
+            { id: 'spotify', label: 'Spotify' },
+            { id: 'ytm', label: 'YouTube Music' }
+          ];
+          sourceFiltersEl.replaceChildren(
+            ...srcOpts.map((opt) => {
+              const btn = el('button', 'chip', opt.label);
+              btn.type = 'button';
+              btn.setAttribute('aria-pressed', String(activeSource === opt.id));
+              btn.addEventListener('click', () => setSource(opt.id));
+              return btn;
+            })
+          );
+          sourceFiltersEl.hidden = false;
+        } else {
+          sourceFiltersEl.hidden = true;
+        }
+
+        const { SUMMARY, ARTISTS, TRACKS } = ds;
+        const years = SUMMARY.filter((r) => isYearKey(r.period));
+        const months = SUMMARY.filter((r) => isMonthKey(r.period));
+
+        let p = activePeriod;
+        let cur = SUMMARY.find((r) => r.period === p);
+        if (!cur) {
+          p = ALL;
+          activePeriod = ALL;
+          activeYear = null;
+          cur = SUMMARY.find((r) => r.period === ALL) || SUMMARY[0];
+        }
+
+        // Period Filter Chips
+        const chipNodes = [];
+        const allBtn = el('button', 'chip', ALL);
+        allBtn.type = 'button';
+        allBtn.setAttribute('aria-pressed', String(p === ALL));
+        allBtn.addEventListener('click', () => setPeriod(ALL));
+        chipNodes.push(allBtn);
+
+        years.forEach((yr) => {
+          const b = el('button', 'chip', yr.period);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(p === yr.period));
+          b.addEventListener('click', () => setPeriod(yr.period));
+          chipNodes.push(b);
+        });
+
+        if (isMonthKey(p)) {
+          const mb = el('button', 'chip');
+          mb.replaceChildren(document.createTextNode(periodChipLabel(p)), el('span', 'chip-x', '×'));
+          mb.type = 'button';
+          mb.setAttribute('aria-pressed', 'true');
+          mb.setAttribute('aria-label', 'Сбросить фильтр: ' + periodFullLabel(p));
+          mb.addEventListener('click', () => setPeriod(activeYear || ALL));
+          chipNodes.push(mb);
+        }
+        document.getElementById('filters').replaceChildren(...chipNodes);
+
+        // Previous period for delta calculation
+        let prevRow = null;
+        if (isMonthKey(p)) {
+          const idx = months.findIndex((r) => r.period === p);
+          if (idx > 0) prevRow = months[idx - 1];
+        } else if (isYearKey(p)) {
+          const idx = years.findIndex((r) => r.period === p);
+          if (idx > 0) prevRow = years[idx - 1];
+        }
+
+        const scopeFallback = p === ALL ? 'за весь период' : 'за ' + periodFullLabel(p).toLowerCase();
+
+        // KPIs
+        document.getElementById('k-min').textContent = fmt(cur.minutes);
+        renderDelta(document.getElementById('d-min'), cur.minutes, prevRow, 'minutes', scopeFallback);
+
+        document.getElementById('k-plays').textContent = fmt(cur.plays);
+        renderDelta(document.getElementById('d-plays'), cur.plays, prevRow, 'plays', 'треков от 30 секунд');
+
+        document.getElementById('k-art').textContent = fmt(cur.artists);
+        document.getElementById('period').textContent =
+          cur.start && cur.end ? dayLabel(cur.start) + ' — ' + dayLabel(cur.end) : '';
+
+        document.getElementById('k-days').textContent = fmt(cur.days);
+
+        // Filtered top lists for current period
+        // Filtered top lists for current period (used for dynamic takeaway)
+        const periodArtists = ARTISTS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.minutes }));
+        const periodTracks = TRACKS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.plays }));
+
+        // Dynamic Lead Takeaway
+        const topA = periodArtists[0];
+        const topT = periodTracks[0];
+        const scopeIntro =
+          p === ALL
+            ? 'За всё время'
+            : isYearKey(p)
+              ? 'За ' + p + ' год'
+              : 'В ' + monthPrepLabel(p);
+
+        const takeawayEl = document.getElementById('takeaway');
+        if (topA && topT) {
+          takeawayEl.textContent =
+            scopeIntro +
+            ' больше всего звучал ' +
+            topA.artist +
+            ' — ' +
+            fmt(topA.minutes) +
+            ' мин. Самый частый трек — «' +
+            topT.track +
+            '» (' +
+            topT.artist +
+            '), ' +
+            fmt(topT.plays) +
+            ' ' +
+            pluralRaz(topT.plays) +
+            '.';
+        } else if (topA) {
+          takeawayEl.textContent =
+            scopeIntro + ' больше всего звучал ' + topA.artist + ' — ' + fmt(topA.minutes) + ' мин.';
+        } else {
+          takeawayEl.textContent = scopeIntro + ' прослушиваний не найдено.';
+        }
+
+        // Full-width Monthly Bar Chart (shows only selected year's columns when a year is active)
+        const box = document.getElementById('trend');
+        const chartYear = isYearKey(p) ? p : activeYear;
+        const chartMonths = chartYear
+          ? months.filter((r) => r.period.startsWith(chartYear + '-'))
+          : months;
+        const max = Math.max(...chartMonths.map((r) => r.minutes), 1);
+        const avail = Math.max(60, box.clientHeight - 66);
+
+        trendTip.hidden = true;
+        box.replaceChildren(
+          ...chartMonths.map((r) => {
+            const inSelectedYear = isYearKey(p) && r.period.startsWith(p + '-');
+            const b = el('button', 'col' + (inSelectedYear ? ' in-year' : ''));
+            b.type = 'button';
+            b.setAttribute('aria-pressed', String(r.period === p));
+            b.setAttribute('aria-label', periodFullLabel(r.period) + ': ' + fmt(r.minutes) + ' минут');
+            const bar = el('span', 'col-bar' + (isPartialPeriod(r) ? ' partial' : ''));
+            bar.style.height = Math.max(2, Math.round((r.minutes / max) * avail)) + 'px';
+            const { y, m: mo } = parseYM(r.period);
+            const lab = el('span', 'col-lab');
+            lab.append(MON_SHORT[mo - 1], document.createElement('br'), String(y));
+            b.append(el('span', 'col-val', fmt(r.minutes)), bar, lab);
+            b.addEventListener('click', () =>
+              setPeriod(r.period === p ? (chartYear || ALL) : r.period, Boolean(chartYear))
+            );
+            b.addEventListener('pointermove', (ev) => {
+              trendTip.replaceChildren(
+                el('span', null, periodFullLabel(r.period) + ' · ' + dayLabel(r.start) + ' — ' + dayLabel(r.end)),
+                el('strong', null, fmt(r.minutes) + ' мин · ' + fmt(r.plays) + ' ' + pluralRaz(r.plays))
+              );
+              trendTip.hidden = false;
+              positionTip(ev);
+            });
+            b.addEventListener('pointerleave', () => {
+              trendTip.hidden = true;
+            });
+            b.addEventListener('blur', () => {
+              trendTip.hidden = true;
+            });
+            return b;
+          })
+        );
+
+        // Ranked Top-20 Cards (Artists, Tracks, Albums)
+        renderTopCards(p, false);
+
+        if (anim) {
+          root.classList.remove('anim');
+          void root.offsetWidth;
+          root.classList.add('anim');
+        }
+      }
+
+      // =========================================================================
+      // FILE LOADING & STATUS FEEDBACK
+      // =========================================================================
+      function setLoaderStatus(message, isError = false) {
+        if (!DATA) {
+          emptyStatus.textContent = message;
+          emptyStatus.className = 'empty-status' + (isError ? ' error' : '');
+          emptyStatus.hidden = !message;
+        }
+        loaderDot.className = 'loader-dot' + (isError ? ' error' : '');
+        loaderText.textContent = message;
+      }
+
+      async function handleFiles(fileList) {
+        const files = Array.from(fileList || []).filter((f) => /\.json$/i.test(f.name) || f.type === 'application/json');
+        if (!files.length) {
+          setLoaderStatus('Выберите один или несколько .json файлов Spotify или YouTube Music.', true);
+          return;
+        }
+
+        setLoaderStatus('Читаем и объединяем файлы (' + files.length + ')…', false);
+
+        const parsed = [];
+        for (const f of files) {
+          try {
+            const text = await f.text();
+            const json = JSON.parse(text);
+            if (!Array.isArray(json)) {
+              throw new Error('Файл не содержит JSON-массив');
+            }
+            parsed.push({ name: f.name, data: json });
+          } catch (err) {
+            setLoaderStatus('Ошибка чтения файла «' + f.name + '»: ' + (err.message || 'некорректный JSON'), true);
+            return;
+          }
+        }
+
+        try {
+          const result = processMusicFiles(parsed);
+          if (!result.stats.totalRecords) {
+            const msg = result.stats.ytNonMusicSeen > 0
+              ? 'В файле YouTube не найдено записей YouTube Music (только обычные видео YouTube).'
+              : 'В выбранных файлах не найдено записей прослушиваний Spotify или YouTube Music.';
+            setLoaderStatus(msg, true);
+            return;
+          }
+          DATA = result;
+          activeSource = 'all';
+          activePeriod = ALL;
+          activeYear = null;
+          activeArtist = null;
+          try {
+            history.replaceState(null, '', location.pathname + location.search);
+          } catch (e) {}
+
+          const st = DATA.stats;
+          const srcLabel =
+            DATA.sources.spotify && DATA.sources.ytm
+              ? 'Spotify + YouTube Music'
+              : DATA.sources.ytm
+                ? 'YouTube Music'
+                : 'Spotify';
+          const dupNote = st.dupesRemoved > 0 ? ' · дублей убрано: ' + fmt(st.dupesRemoved) : '';
+          loaderDot.className = 'loader-dot';
+          loaderText.replaceChildren(
+            el('strong', null, 'Загружено файлов: ' + st.filesCount + ' (' + srcLabel + ')'),
+            document.createTextNode(' · записей: ' + fmt(st.totalRecords) + dupNote)
+          );
+          emptyStatus.hidden = true;
+          draw(true);
+        } catch (err) {
+          console.error(err);
+          setLoaderStatus('Не удалось обработать данные: ' + (err.message || 'ошибка расчёта'), true);
+        }
+      }
+
+      // =========================================================================
+      // STANDALONE HTML EXPORT (NO LOADER UI, SELF-CONTAINED DATA)
+      // =========================================================================
+      function buildExportScript(payload) {
+        const safeJson = JSON.stringify(payload).replace(/<\/script>/gi, '<\\/script>');
+        return [
+          '(function(){',
+          '  "use strict";',
+          '  const ALL = "Всё время";',
+          '  const PAYLOAD = ' + safeJson + ';',
+          '  const DATASETS = PAYLOAD.datasets;',
+          '  const SOURCES = PAYLOAD.sources;',
+          '  const FOOTNOTES = PAYLOAD.footnotes;',
+          '  const nf = new Intl.NumberFormat("ru-RU");',
+          '  const fmt = (n) => nf.format(Math.round(n));',
+          '  const pct = (v) => (v >= 0 ? "+" : "−") + Math.round(Math.abs(v) * 100) + "%";',
+          '  const MON_SHORT = ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];',
+          '  const MON_GEN = ["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];',
+          '  const MON_NOM = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];',
+          '  const MON_PREP = ["январе","феврале","марте","апреле","мае","июне","июле","августе","сентябре","октябре","ноябре","декабре"];',
+          '  const isYear = (k) => /^\\d{4}$/.test(k);',
+          '  const isMonth = (k) => /^\\d{4}-\\d{2}$/.test(k);',
+          '  const parseYM = (ym) => { const p = ym.split("-").map(Number); return { y: p[0], m: p[1] }; };',
+          '  const dayLab = (ymd) => { if (!ymd) return ""; const p = ymd.split("-").map(Number); return p[2] + " " + MON_GEN[p[1] - 1] + " " + p[0]; };',
+          '  const chipLab = (k) => { if (k === ALL || isYear(k)) return k; const o = parseYM(k); const s = MON_SHORT[o.m - 1]; return s.charAt(0).toUpperCase() + s.slice(1) + " " + o.y; };',
+          '  const fullLab = (k) => { if (k === ALL) return ALL; if (isYear(k)) return k + " год"; const o = parseYM(k); const s = MON_NOM[o.m - 1]; return s.charAt(0).toUpperCase() + s.slice(1) + " " + o.y; };',
+          '  const pluralRaz = (n) => { const a = Math.abs(Math.round(n)) % 100, l = a % 10; return (a > 10 && a < 20) ? "раз" : (l >= 2 && l <= 4 ? "раза" : "раз"); };',
+          '  const partial = (r) => {',
+          '    if (!r || !r.period || r.period === ALL || !r.start || !r.end) return false;',
+          '    if (isMonth(r.period)) { const o = parseYM(r.period); const last = new Date(Date.UTC(o.y, o.m, 0)).getUTCDate(); return Number(r.start.slice(8, 10)) > 2 || Number(r.end.slice(8, 10)) < last - 1; }',
+          '    return false;',
+          '  };',
+          '  let activeSource = "all";',
+          '  let state = ALL;',
+          '  let activeYear = null;',
+          '  let activeArtist = null;',
+          '  const getDs = () => DATASETS[activeSource] || DATASETS.all;',
+          '  try {',
+          '    const h = decodeURIComponent(location.hash.slice(1));',
+          '    if (getDs().SUMMARY.some((r) => r.period === h)) { state = h; activeYear = isYear(h) ? h : null; }',
+          '  } catch (e) {}',
+          '  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };',
+          '  const root = document.getElementById("spotify");',
+          '  const trendStage = document.getElementById("trend-stage");',
+          '  const trendTip = document.getElementById("trend-tip");',
+          '  const sourceFiltersEl = document.getElementById("source-filters");',
+          '  const footNoteEl = document.getElementById("foot-note");',
+          '  const tArtistChip = document.getElementById("t-artist-chip");',
+          '  const alArtistChip = document.getElementById("al-artist-chip");',
+          '  function setSource(src) {',
+          '    if (!DATASETS[src] || activeSource === src) return;',
+          '    activeSource = src;',
+          '    if (!getDs().SUMMARY.some((r) => r.period === state)) { state = ALL; activeYear = null; }',
+          '    activeArtist = null;',
+          '    draw(true);',
+          '  }',
+          '  function set(p, keepYear) {',
+          '    state = p;',
+          '    if (p === ALL) activeYear = null;',
+          '    else if (isYear(p)) activeYear = p;',
+          '    else if (!keepYear) activeYear = null;',
+          '    try { const nh = p === ALL ? "" : "#" + encodeURIComponent(p); if (location.hash !== nh) history.replaceState(null, "", nh || location.pathname + location.search); } catch (e) {}',
+          '    draw(true);',
+          '  }',
+          '  function renderDelta(t, val, prev, f, fb) {',
+          '    t.className = "kpi-delta";',
+          '    if (!prev || !prev[f] || prev[f] <= 0) { t.textContent = fb; return; }',
+          '    const d = (val - prev[f]) / prev[f];',
+          '    t.classList.add(d >= 0 ? "up" : "down");',
+          '    t.textContent = (d >= 0 ? "↑ " : "↓ ") + pct(d) + " к " + chipLab(prev.period);',
+          '  }',
+          '  function renderList(id, items, fmtVal, labFn, subFn, opts) {',
+          '    const ol = document.getElementById(id);',
+          '    const emptyMsg = (opts && opts.emptyText) || "Нет данных за выбранный период.";',
+          '    if (!items.length) { ol.replaceChildren(el("li", "note", emptyMsg)); return; }',
+          '    const mx = Math.max(items[0].value, 1);',
+          '    const clickable = Boolean(opts && opts.onSelect);',
+          '    ol.replaceChildren(...items.map((it) => {',
+          '      const lab = labFn(it);',
+          '      const nm = el("span", "name", lab);',
+          '      const sb = subFn ? subFn(it) : "";',
+          '      if (sb) nm.append(el("small", null, sb));',
+          '      nm.title = sb ? lab + " — " + sb : lab;',
+          '      const bw = el("span", "bar"); const bi = el("i");',
+          '      bi.style.width = Math.max(2, (it.value / mx) * 100).toFixed(1) + "%";',
+          '      bw.append(bi);',
+          '      if (clickable) {',
+          '        const li = el("li", "row-item");',
+          '        const btn = el("button", "row row-btn"); btn.type = "button";',
+          '        const isSel = opts.selectedValue === lab;',
+          '        btn.setAttribute("aria-pressed", String(isSel));',
+          '        btn.append(el("span", "rank", String(it.rank)), nm, el("span", "val", fmtVal(it.value)), bw);',
+          '        btn.addEventListener("click", () => opts.onSelect(lab));',
+          '        li.append(btn);',
+          '        return li;',
+          '      }',
+          '      const li = el("li", "row");',
+          '      li.append(el("span", "rank", String(it.rank)), nm, el("span", "val", fmtVal(it.value)), bw);',
+          '      return li;',
+          '    }));',
+          '  }',
+          '  function setArtist(name) {',
+          '    activeArtist = activeArtist === name ? null : name;',
+          '    renderTopCards(state, true);',
+          '  }',
+          '  function renderTopCards(p, animFiltered) {',
+          '    const { ARTISTS, TRACKS, ALBUMS, ARTIST_TRACKS, ARTIST_ALBUMS } = getDs();',
+          '    const pA = ARTISTS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.minutes }));',
+          '    const isYtmOnly = activeSource === "ytm" || (!SOURCES.spotify && SOURCES.ytm);',
+          '    if (activeArtist && !pA.some((a) => a.artist === activeArtist)) activeArtist = null;',
+          '    const pl = fullLab(p);',
+          '    document.getElementById("a-note").textContent = activeArtist ? "По минутам · " + pl + " · нажмите снова для сброса" : "По минутам · " + pl + " · нажмите для фильтра";',
+          '    renderList("artists", pA, (v) => fmt(v) + " мин", (i) => i.artist, null, { selectedValue: activeArtist, onSelect: setArtist });',
+          '    let dT, dAl;',
+          '    if (activeArtist) {',
+          '      dT = ((ARTIST_TRACKS && ARTIST_TRACKS[p] && ARTIST_TRACKS[p][activeArtist]) || []).map((r) => ({ ...r, value: r.plays }));',
+          '      dAl = ((ARTIST_ALBUMS && ARTIST_ALBUMS[p] && ARTIST_ALBUMS[p][activeArtist]) || []).map((r) => ({ ...r, value: r.plays }));',
+          '      tArtistChip.replaceChildren(el("span", "artist-chip-label", activeArtist), el("span", "chip-x", "×")); tArtistChip.hidden = false;',
+          '      alArtistChip.replaceChildren(el("span", "artist-chip-label", activeArtist), el("span", "chip-x", "×")); alArtistChip.hidden = false;',
+          '      document.getElementById("t-note").textContent = "Треки " + activeArtist + " от 30 секунд · " + pl;',
+          '      document.getElementById("al-note").textContent = "Альбомы " + activeArtist + " по прослушиваниям · " + pl;',
+          '    } else {',
+          '      dT = TRACKS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.plays }));',
+          '      dAl = ALBUMS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.plays }));',
+          '      tArtistChip.hidden = true; alArtistChip.hidden = true;',
+          '      document.getElementById("t-note").textContent = "По числу прослушиваний от 30 секунд · " + pl;',
+          '      document.getElementById("al-note").textContent = "По прослушиваниям треков · " + pl;',
+          '    }',
+          '    const emptyAlb = isYtmOnly ? "Google Takeout для YouTube Music не включает названия альбомов." : (activeArtist ? "Нет данных по альбомам этого исполнителя за выбранный период." : "Нет данных за выбранный период.");',
+          '    renderList("tracks", dT, (v) => fmt(v) + " " + pluralRaz(v), (i) => i.track, activeArtist ? null : (i) => i.artist, { emptyText: activeArtist ? "Нет треков от 30 секунд у этого исполнителя за выбранный период." : "Нет данных за выбранный период." });',
+          '    renderList("albums", dAl, (v) => fmt(v) + " " + pluralRaz(v), (i) => i.album, activeArtist ? null : (i) => i.artist, { emptyText: emptyAlb });',
+          '    if (animFiltered) { ["tracks", "albums"].forEach((id) => { const ol = document.getElementById(id); ol.classList.remove("anim-list"); void ol.offsetWidth; ol.classList.add("anim-list"); }); }',
+          '  }',
+          '  tArtistChip.addEventListener("click", () => { activeArtist = null; renderTopCards(state, true); });',
+          '  alArtistChip.addEventListener("click", () => { activeArtist = null; renderTopCards(state, true); });',
+          '  function draw(anim) {',
+          '    const { SUMMARY, ARTISTS, TRACKS } = getDs();',
+          '    if (footNoteEl && FOOTNOTES[activeSource]) footNoteEl.textContent = FOOTNOTES[activeSource];',
+          '    if (sourceFiltersEl && SOURCES.spotify && SOURCES.ytm) {',
+          '      const opts = [{ id: "all", label: "Все сервисы" }, { id: "spotify", label: "Spotify" }, { id: "ytm", label: "YouTube Music" }];',
+          '      sourceFiltersEl.replaceChildren(...opts.map((o) => { const b = el("button", "chip", o.label); b.type = "button"; b.setAttribute("aria-pressed", String(activeSource === o.id)); b.addEventListener("click", () => setSource(o.id)); return b; }));',
+          '      sourceFiltersEl.hidden = false;',
+          '    }',
+          '    const years = SUMMARY.filter((r) => isYear(r.period));',
+          '    const months = SUMMARY.filter((r) => isMonth(r.period));',
+          '    let p = state; let cur = SUMMARY.find((r) => r.period === p);',
+          '    if (!cur) { p = ALL; state = ALL; activeYear = null; cur = SUMMARY[0]; }',
+          '    const chips = [];',
+          '    const ab = el("button", "chip", ALL); ab.type = "button"; ab.setAttribute("aria-pressed", String(p === ALL)); ab.addEventListener("click", () => set(ALL)); chips.push(ab);',
+          '    years.forEach((yr) => { const b = el("button", "chip", yr.period); b.type = "button"; b.setAttribute("aria-pressed", String(p === yr.period)); b.addEventListener("click", () => set(yr.period)); chips.push(b); });',
+          '    if (isMonth(p)) { const mb = el("button", "chip"); mb.replaceChildren(document.createTextNode(chipLab(p)), el("span", "chip-x", "×")); mb.type = "button"; mb.setAttribute("aria-pressed", "true"); mb.addEventListener("click", () => set(activeYear || ALL)); chips.push(mb); }',
+          '    document.getElementById("filters").replaceChildren(...chips);',
+          '    let prev = null;',
+          '    if (isMonth(p)) { const idx = months.findIndex((r) => r.period === p); if (idx > 0) prev = months[idx - 1]; }',
+          '    else if (isYear(p)) { const idx = years.findIndex((r) => r.period === p); if (idx > 0) prev = years[idx - 1]; }',
+          '    const fb = p === ALL ? "за весь период" : "за " + fullLab(p).toLowerCase();',
+          '    document.getElementById("k-min").textContent = fmt(cur.minutes);',
+          '    renderDelta(document.getElementById("d-min"), cur.minutes, prev, "minutes", fb);',
+          '    document.getElementById("k-plays").textContent = fmt(cur.plays);',
+          '    renderDelta(document.getElementById("d-plays"), cur.plays, prev, "plays", "треков от 30 секунд");',
+          '    document.getElementById("k-art").textContent = fmt(cur.artists);',
+          '    document.getElementById("period").textContent = cur.start && cur.end ? dayLab(cur.start) + " — " + dayLab(cur.end) : "";',
+          '    document.getElementById("k-days").textContent = fmt(cur.days);',
+          '    const pA = ARTISTS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.minutes }));',
+          '    const pT = TRACKS.filter((r) => r.period === p).map((r) => ({ ...r, value: r.plays }));',
+          '    const intro = p === ALL ? "За всё время" : isYear(p) ? "За " + p + " год" : "В " + MON_PREP[parseYM(p).m - 1] + " " + parseYM(p).y;',
+          '    document.getElementById("takeaway").textContent = pA[0] && pT[0] ? intro + " больше всего звучал " + pA[0].artist + " — " + fmt(pA[0].minutes) + " мин. Самый частый трек — «" + pT[0].track + "» (" + pT[0].artist + "), " + fmt(pT[0].plays) + " " + pluralRaz(pT[0].plays) + "." : (pA[0] ? intro + " больше всего звучал " + pA[0].artist + " — " + fmt(pA[0].minutes) + " мин." : intro + " прослушиваний не найдено.");',
+          '    const box = document.getElementById("trend");',
+          '    const chartYear = isYear(p) ? p : activeYear;',
+          '    const chartMonths = chartYear ? months.filter((r) => r.period.startsWith(chartYear + "-")) : months;',
+          '    const max = Math.max(...chartMonths.map((r) => r.minutes), 1);',
+          '    const avail = Math.max(60, box.clientHeight - 66);',
+          '    trendTip.hidden = true;',
+          '    box.replaceChildren(...chartMonths.map((r) => {',
+          '      const inY = isYear(p) && r.period.startsWith(p + "-");',
+          '      const b = el("button", "col" + (inY ? " in-year" : "")); b.type = "button";',
+          '      b.setAttribute("aria-pressed", String(r.period === p));',
+          '      b.setAttribute("aria-label", fullLab(r.period) + ": " + fmt(r.minutes) + " минут");',
+          '      const bar = el("span", "col-bar" + (partial(r) ? " partial" : ""));',
+          '      bar.style.height = Math.max(2, Math.round(r.minutes / max * avail)) + "px";',
+          '      const o = parseYM(r.period);',
+          '      const lab = el("span", "col-lab"); lab.append(MON_SHORT[o.m - 1], document.createElement("br"), String(o.y));',
+          '      b.append(el("span", "col-val", fmt(r.minutes)), bar, lab);',
+          '      b.addEventListener("click", () => set(r.period === p ? (chartYear || ALL) : r.period, Boolean(chartYear)));',
+          '      b.addEventListener("pointermove", (ev) => {',
+          '        trendTip.replaceChildren(el("span", null, fullLab(r.period) + " · " + dayLab(r.start) + " — " + dayLab(r.end)), el("strong", null, fmt(r.minutes) + " мин · " + fmt(r.plays) + " " + pluralRaz(r.plays)));',
+          '        trendTip.hidden = false;',
+          '        const rect = trendStage.getBoundingClientRect();',
+          '        const w = trendTip.offsetWidth;',
+          '        trendTip.style.left = Math.round(Math.max(4, Math.min(rect.width - w - 4, ev.clientX - rect.left - w / 2))) + "px";',
+          '      });',
+          '      b.addEventListener("pointerleave", () => { trendTip.hidden = true; });',
+          '      b.addEventListener("blur", () => { trendTip.hidden = true; });',
+          '      return b;',
+          '    }));',
+          '    renderTopCards(p, false);',
+          '    if (anim) { root.classList.remove("anim"); void root.offsetWidth; root.classList.add("anim"); }',
+          '  }',
+          '  window.addEventListener("hashchange", () => { try { const h = decodeURIComponent(location.hash.slice(1)); if (getDs().SUMMARY.some((r) => r.period === h)) { state = h; activeYear = isYear(h) ? h : null; } else { state = ALL; activeYear = null; } } catch (e) {} draw(false); });',
+          '  let raf = 0; window.addEventListener("resize", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => draw(false)); });',
+          '  draw(true);',
+          '})();'
+        ].join('\n');
+      }
+
+      function exportStandaloneHtml() {
+        if (!DATA) return;
+        try {
+          const styleText = document.querySelector('head style')?.textContent || '';
+          const titleText = getReportTitle(DATA.sources);
+          const escapedTitle = titleText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const footnotes = { all: getFootnoteText(DATA.sources, 'all') };
+          if (DATA.sources.spotify && DATA.sources.ytm) {
+            footnotes.spotify = getFootnoteText(DATA.sources, 'spotify');
+            footnotes.ytm = getFootnoteText(DATA.sources, 'ytm');
+          }
+          const payload = {
+            datasets: DATA.datasets,
+            sources: DATA.sources,
+            footnotes
+          };
+          const escapedFoot = footnotes.all
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+
+          const html = [
+            '<!DOCTYPE html>',
+            '<html lang="ru">',
+            '<head>',
+            '  <meta charset="UTF-8" />',
+            '  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />',
+            '  <title>' + escapedTitle + '</title>',
+            '  <link rel="preconnect" href="https://fonts.googleapis.com" />',
+            '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
+            '  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500&family=Onest:wght@400;500;600&display=swap" />',
+            '  <style>' + styleText + '</style>',
+            '</head>',
+            '<body>',
+            '  <main class="sp anim" id="spotify">',
+            '    <header class="head">',
+            '      <h1>' + escapedTitle + '</h1>',
+            '      <p class="lead" id="takeaway"></p>',
+            '    </header>',
+            '    <div class="filters-row">',
+            '      <div class="chips" id="filters" role="group" aria-label="Период"></div>',
+            '      <div class="chips source-chips" id="source-filters" role="group" aria-label="Сервис" hidden></div>',
+            '    </div>',
+            '    <section class="kpis">',
+            '      <div class="card kpi"><span class="kpi-label">Минут прослушано</span><span class="kpi-value" id="k-min">0</span><span class="kpi-delta" id="d-min"></span></div>',
+            '      <div class="card kpi"><span class="kpi-label">Прослушиваний треков</span><span class="kpi-value" id="k-plays">0</span><span class="kpi-delta" id="d-plays"></span></div>',
+            '      <div class="card kpi"><span class="kpi-label">Разных исполнителей</span><span class="kpi-value" id="k-art">0</span><span class="kpi-delta" id="period"></span></div>',
+            '      <div class="card kpi"><span class="kpi-label">Дней с музыкой</span><span class="kpi-value" id="k-days">0</span><span class="kpi-delta">хотя бы один трек за день</span></div>',
+            '    </section>',
+            '    <section class="card">',
+            '      <h2>Минуты по месяцам</h2>',
+            '      <p class="note">Нажмите на столбец, чтобы открыть месяц. Штриховка — неполный месяц.</p>',
+            '      <div class="chart-stage" id="trend-stage">',
+            '        <div class="trend-wrap" id="trend-wrap"><div class="trend trend-months" id="trend"></div></div>',
+            '        <div class="tip" id="trend-tip" hidden></div>',
+            '      </div>',
+            '    </section>',
+            '    <div class="grid3">',
+            '      <section class="card"><h2>Топ-20 исполнителей</h2><p class="note" id="a-note"></p><ol class="list" id="artists"></ol></section>',
+            '      <section class="card"><div class="card-head"><h2>Топ-20 треков</h2><button type="button" class="artist-chip" id="t-artist-chip" hidden></button></div><p class="note" id="t-note"></p><ol class="list" id="tracks"></ol></section>',
+            '      <section class="card"><div class="card-head"><h2>Топ-20 альбомов</h2><button type="button" class="artist-chip" id="al-artist-chip" hidden></button></div><p class="note" id="al-note"></p><ol class="list" id="albums"></ol></section>',
+            '    </div>',
+            '    <p class="foot" id="foot-note">' + escapedFoot + '</p>',
+            '  </main>',
+            '  <script>',
+            buildExportScript(payload),
+            '  <\/script>',
+            '</body>',
+            '</html>'
+          ].join('\n');
+
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = DATA.sources.spotify && DATA.sources.ytm
+            ? 'music-monthly.html'
+            : DATA.sources.ytm
+              ? 'ytmusic-monthly.html'
+              : 'spotify-monthly.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (err) {
+          console.error(err);
+          setLoaderStatus('Не удалось сформировать HTML для скачивания.', true);
+        }
+      }
+
+      // =========================================================================
+      // EVENTS & INIT
+      // =========================================================================
+      btnUpload.addEventListener('click', () => fileInput.click());
+      btnUploadEmpty.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files.length) {
+          handleFiles(fileInput.files);
+          fileInput.value = '';
+        }
+      });
+      btnExport.addEventListener('click', exportStandaloneHtml);
+      tArtistChip.addEventListener('click', () => {
+        activeArtist = null;
+        renderTopCards(activePeriod, true);
+      });
+      alArtistChip.addEventListener('click', () => {
+        activeArtist = null;
+        renderTopCards(activePeriod, true);
+      });
+
+      let dragDepth = 0;
+      window.addEventListener('dragenter', (ev) => {
+        ev.preventDefault();
+        dragDepth++;
+        dragOverlay.hidden = false;
+        loaderBar.classList.add('dragover');
+        emptyState.classList.add('dragover');
+      });
+      window.addEventListener('dragover', (ev) => {
+        ev.preventDefault();
+      });
+      window.addEventListener('dragleave', (ev) => {
+        ev.preventDefault();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+          dragOverlay.hidden = true;
+          loaderBar.classList.remove('dragover');
+          emptyState.classList.remove('dragover');
+        }
+      });
+      window.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        dragDepth = 0;
+        dragOverlay.hidden = true;
+        loaderBar.classList.remove('dragover');
+        emptyState.classList.remove('dragover');
+        if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
+          handleFiles(ev.dataTransfer.files);
+        }
+      });
+
+      window.addEventListener('hashchange', () => {
+        if (!DATA) return;
+        readHash();
+        draw(false);
+      });
+
+      let resizeRaf = 0;
+      window.addEventListener('resize', () => {
+        if (!DATA) return;
+        cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(() => draw(false));
+      });
+
+      readHash();
+      draw(false);
+    })();
+  </script>
+</body>
+</html>
